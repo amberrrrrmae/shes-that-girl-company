@@ -423,10 +423,13 @@ export const AdminDashboardPage: React.FC = () => {
               className="flex items-center gap-2 min-w-0 text-left hover:opacity-80 cursor-pointer"
             >
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#AF1718] text-[10px] font-semibold text-white">
-                AG
+                {session.email.includes('cindy') ? 'CT' : 'AG'}
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-[#2A1216] truncate">Angelie</div>
+                <div className="text-xs font-semibold text-[#2A1216] truncate">
+                  {store.accounts.find((a) => a.email.toLowerCase() === session.email.toLowerCase())?.name ||
+                    (session.email.includes('cindy') ? 'Cindy Mae Tabusares' : 'Angelie')}
+                </div>
                 <div className="text-[10px] text-[#2A1216]/65 truncate">Account &amp; Settings</div>
               </div>
             </button>

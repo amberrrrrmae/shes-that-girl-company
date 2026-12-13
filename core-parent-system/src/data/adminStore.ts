@@ -306,6 +306,19 @@ function buildThreeYearSales(): SalesFactRow[] {
 
 const INITIAL_ACCOUNTS: OrgAccount[] = [
   {
+    id: 'acc-cindy',
+    name: 'Cindy Mae Tabusares',
+    email: 'cindytabusares.admin@stg.ph',
+    org: "She's That Girl Co.",
+    role: 'Superadmin',
+    passwordHash: 'stg@1118',
+    status: 'active',
+    failedAttempts: 0,
+    lockedUntil: null,
+    lastLogin: '2026-12-13 10:48:00',
+    createdAt: '2026-12-13',
+  },
+  {
     id: 'acc-super',
     name: 'Angelie (Executive)',
     email: 'admin@shesthatgirlco.com',

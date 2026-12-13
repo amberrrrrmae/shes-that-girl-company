@@ -66,6 +66,18 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
   };
 
   if (mode === 'settings') {
+    const matchedAccount = state.accounts.find(
+      (a) => a.email.toLowerCase() === actorEmail.toLowerCase()
+    );
+    const displayName =
+      matchedAccount?.name ||
+      (actorEmail.includes('cindy') ? 'Cindy Mae Tabusares' : 'Angelie (Executive)');
+    const initials = displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('') || 'ST';
     return (
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* MY ACCOUNT CARD + LOGOUT (Strictly inside Settings) */}
@@ -74,7 +86,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
             <div className="flex items-center justify-between border-b border-[#AF1718]/15 pb-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#AF1718] font-heading text-base font-bold text-white">
-                  AG
+                  {initials}
                 </div>
                 <div>
                   <h2 className="font-heading text-lg font-bold text-[#2A1216]">My Account</h2>
@@ -87,7 +99,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
             <div className="grid grid-cols-1 gap-2.5 text-xs">
               <div className="rounded-lg bg-[#FFF6F2] border border-[#AF1718]/10 px-3.5 py-2.5 flex justify-between">
                 <span className="text-[#6E5A5E]">Name</span>
-                <span className="font-semibold text-[#2A1216]">Angelie (Executive)</span>
+                <span className="font-semibold text-[#2A1216]">{displayName}</span>
               </div>
               <div className="rounded-lg bg-[#FFF6F2] border border-[#AF1718]/10 px-3.5 py-2.5 flex justify-between">
                 <span className="text-[#6E5A5E]">Email</span>

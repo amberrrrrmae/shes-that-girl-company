@@ -17,6 +17,10 @@ const LOCK_UNTIL_KEY = 'stg_admin_lock_until_v2';
 
 const ADMIN_EMAIL = 'admin@shesthatgirlco.com';
 const ADMIN_PASS = 'STG-2026-ADMIN';
+const SUPERADMIN_CREDENTIALS = [
+  { email: 'cindytabusares.admin@stg.ph', pass: 'stg@1118' },
+  { email: ADMIN_EMAIL, pass: ADMIN_PASS },
+];
 
 function formatCountdown(ms: number): string {
   const totalSec = Math.max(0, Math.ceil(ms / 1000));
@@ -100,7 +104,10 @@ export const AdminLoginPage: React.FC = () => {
     if (isLocked || unlocked) return;
 
     const cleanEmail = email.trim().toLowerCase();
-    if (cleanEmail === ADMIN_EMAIL && password === ADMIN_PASS) {
+    const matched = SUPERADMIN_CREDENTIALS.some(
+      (c) => c.email === cleanEmail && c.pass === password
+    );
+    if (matched) {
       localStorage.removeItem(ATTEMPTS_KEY);
       localStorage.removeItem(LOCK_UNTIL_KEY);
       setAttempts(0);
