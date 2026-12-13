@@ -776,7 +776,10 @@ export function loadStore(): AdminStoreState {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AdminStoreState>;
       const patchedSales = (parsed.sales || [])
-        .filter((s) => !String(s.id || '').startsWith('sf-'))
+        .filter((s) => {
+          const sid = String(s.id || '');
+          return !sid.startsWith('sf-') && !sid.startsWith('all-');
+        })
         .map((s, idx) => ({
           ...s,
           timestamp: s.timestamp || `${String(9 + (idx % 9)).padStart(2, '0')}:15:00`,

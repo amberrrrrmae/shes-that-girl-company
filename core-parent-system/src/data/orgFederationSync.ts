@@ -220,7 +220,8 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
           returned: Boolean(r.returned),
         }));
 
-        if (!nativeFactRes.error && Array.isArray(nativeFactRes.data)) {
+        // Avoid double-counting: only fall back to native fact_sales when org has no stg_sales_facts rows
+        if (!sRes.data?.length && !nativeFactRes.error && Array.isArray(nativeFactRes.data)) {
           nativeFactRes.data.forEach((r: Record<string, unknown>, idx) => {
             const mName = String(r.month || 'Jan');
             const mIdx = MONTH_NAMES.indexOf(mName);
@@ -263,7 +264,10 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
         }
 
         if (!nativeOrdRes.error && Array.isArray(nativeOrdRes.data)) {
+          const existingOrderNums = new Set(orgSales.map((s) => s.orderNumber));
           nativeOrdRes.data.forEach((o: Record<string, unknown>, oIdx) => {
+            const ordNo = String(o.order_number || `ORD-${oIdx}`);
+            if (existingOrderNums.has(ordNo)) return;
             const placed = String(o.placed_at || o.created_at || '2026-12-11T09:00:00Z');
             const date = placed.slice(0, 10);
             const timestamp = placed.slice(11, 19) || '09:00:00';
