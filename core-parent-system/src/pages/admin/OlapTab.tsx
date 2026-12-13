@@ -139,8 +139,8 @@ export const OlapTab: React.FC<OlapTabProps> = ({
     const gross = slicedFacts.reduce((a, r) => a + r.grossSales, 0);
     const disc = slicedFacts.reduce((a, r) => a + r.discount, 0);
     const units = slicedFacts.reduce((a, r) => a + r.qty, 0);
-    const tx = slicedFacts.length;
-    const aov = tx ? net / tx : 0;
+    const tx = new Set(slicedFacts.map((r) => r.orderNumber)).size;
+    const aov = tx ? Math.round(net / tx) : 0;
     const discPct = gross ? ((disc / gross) * 100).toFixed(1) : '0.0';
     return { net, gross, disc, discPct, units, tx, aov };
   }, [slicedFacts]);
@@ -163,11 +163,13 @@ export const OlapTab: React.FC<OlapTabProps> = ({
       case 'profit':
         return rows.reduce((a, r) => a + r.profit, 0);
       case 'orders':
-        return rows.length;
+        return new Set(rows.map((r) => r.orderNumber)).size;
       case 'units':
         return rows.reduce((a, r) => a + r.qty, 0);
-      case 'aov':
-        return rows.reduce((a, r) => a + r.netRevenue, 0) / rows.length;
+      case 'aov': {
+        const ordCnt = new Set(rows.map((r) => r.orderNumber)).size;
+        return ordCnt ? Math.round(rows.reduce((a, r) => a + r.netRevenue, 0) / ordCnt) : 0;
+      }
       case 'returnRate':
         return (rows.filter((r) => r.returned).length / rows.length) * 100;
     }

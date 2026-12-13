@@ -162,7 +162,8 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
           addedAt: r.added_at ? String(r.added_at) : undefined,
         }));
 
-        if (!nativeProdRes.error && Array.isArray(nativeProdRes.data)) {
+        // Only fall back to native products table when stg_products has no authoritative catalog for this org
+        if (orgProducts.length === 0 && !nativeProdRes.error && Array.isArray(nativeProdRes.data)) {
           for (const r of nativeProdRes.data as Record<string, unknown>[]) {
             const sku = String(r.sku || r.product_id || r.id || '');
             const id = String(r.product_id || r.id || sku);
@@ -182,7 +183,10 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
               addedAt: r.created_at ? String(r.created_at) : undefined,
             };
             if (!item.name) continue;
-            const existingIdx = orgProducts.findIndex((p) => p.sku === item.sku || p.id === item.id);
+            const normName = item.name.trim().toLowerCase();
+            const existingIdx = orgProducts.findIndex(
+              (p) => p.sku === item.sku || p.id === item.id || p.name.trim().toLowerCase() === normName
+            );
             if (existingIdx >= 0) {
               orgProducts[existingIdx] = { ...orgProducts[existingIdx], ...item, id: orgProducts[existingIdx].id };
             } else {

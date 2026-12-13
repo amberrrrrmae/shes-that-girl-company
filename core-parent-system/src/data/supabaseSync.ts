@@ -217,11 +217,17 @@ const isCleanFactId = (id: unknown) => {
   return !s.startsWith('sf-') && !s.startsWith('all-');
 };
 
+const isCleanProd = (p: { id?: unknown; org?: unknown }) =>
+  !(String(p.org || '') === 'Fitte' && /^prod-\d+$/.test(String(p.id || '')));
+
 async function seedAllTables(state: AdminStoreState): Promise<void> {
   if (!supabase) return;
+  const cleanProducts = state.products.filter(isCleanProd);
   const cleanSales = state.sales.filter((s) => isCleanFactId(s.id));
   await Promise.all([
-    supabase.from('stg_products').upsert(state.products.map(mapProductToDb)),
+    cleanProducts.length
+      ? supabase.from('stg_products').upsert(cleanProducts.map(mapProductToDb))
+      : Promise.resolve(),
     cleanSales.length
       ? supabase.from('stg_sales_facts').upsert(cleanSales.map(mapSaleToDb))
       : Promise.resolve(),
@@ -374,7 +380,7 @@ export async function hydrateStoreFromSupabase(
 
     const hydrated: AdminStoreState = {
       products: dbProducts
-        .filter((r) => r.source === 'Org Sync')
+        .filter((r) => r.source === 'Org Sync' && isCleanProd(r))
         .map(mapProductFromDb),
       sales: dbSales.filter((r) => isCleanFactId(r.id)).map(mapSaleFromDb),
       stockMovements: (mvRes.data || []).map(

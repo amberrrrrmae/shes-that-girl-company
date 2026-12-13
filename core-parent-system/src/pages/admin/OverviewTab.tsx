@@ -45,15 +45,16 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const kpis = useMemo(() => {
     const netRev = scopedSales.reduce((acc, s) => acc + s.netRevenue, 0);
     const profit = scopedSales.reduce((acc, s) => acc + s.profit, 0);
-    const orders = scopedSales.length;
-    const aov = orders ? netRev / orders : 0;
+    const orders = new Set(scopedSales.map((s) => s.orderNumber)).size;
+    const aov = orders ? Math.round(netRev / orders) : 0;
     const lowStock = scopedProducts.filter((p) => p.stock <= p.reorderPoint).length;
-    const returns = scopedSales.filter((s) => s.returned).length;
+    const returns = new Set(scopedSales.filter((s) => s.returned).map((s) => s.orderNumber)).size;
     return { netRev, profit, orders, aov, lowStock, returns };
   }, [scopedSales, scopedProducts]);
 
   // 12-Month Interactive SVG Line/Area Series
   const chartData = useMemo(() => {
+    const monthOrderSets = MONTH_NAMES.map(() => new Set<string>());
     const pts = MONTH_NAMES.map((m, idx) => ({ month: m, revenue: 0, profit: 0, orders: 0, idx }));
     state.sales
       .filter((s) => {
@@ -64,8 +65,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       .forEach((s) => {
         pts[s.month - 1].revenue += s.netRevenue;
         pts[s.month - 1].profit += s.profit;
-        pts[s.month - 1].orders += 1;
+        monthOrderSets[s.month - 1].add(s.orderNumber);
       });
+    pts.forEach((p, idx) => {
+      p.orders = monthOrderSets[idx].size;
+    });
     const maxVal = Math.max(...pts.map((p) => p.revenue), 1000);
     const W = 640;
     const H = 190;
@@ -102,7 +106,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       });
       const rev = rows.reduce((a, r) => a + r.netRevenue, 0);
       const prof = rows.reduce((a, r) => a + r.profit, 0);
-      return { org, rev, prof, orders: rows.length };
+      return { org, rev, prof, orders: new Set(rows.map((r) => r.orderNumber)).size };
     });
     const total = items.reduce((a, i) => a + i.rev, 0) || 1;
     return items.map((i) => ({ ...i, share: Math.round((i.rev / total) * 100) }));

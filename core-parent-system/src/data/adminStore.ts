@@ -785,7 +785,9 @@ export function loadStore(): AdminStoreState {
           timestamp: s.timestamp || `${String(9 + (idx % 9)).padStart(2, '0')}:15:00`,
         }));
       return {
-        products: parsed.products || INITIAL_PRODUCTS,
+        products: (parsed.products || INITIAL_PRODUCTS).filter(
+          (p) => !(p.org === 'Fitte' && /^prod-\d+$/.test(String(p.id || '')))
+        ),
         sales: patchedSales,
         stockMovements: parsed.stockMovements || [],
         damages: parsed.damages || INITIAL_DAMAGES,
