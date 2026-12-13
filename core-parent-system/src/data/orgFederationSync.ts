@@ -191,8 +191,14 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
           }
         }
 
-        // 2. Sales Facts (stg_sales_facts + native fact_sales + native orders)
-        const orgSales: SalesFactRow[] = ((sRes.data || []) as Record<string, unknown>[]).map((r) => ({
+        // 2. Sales Facts (stg_sales_facts + native orders; skip legacy sf-* and Allure all-fs-* duplicates)
+        const isAllowedFactId = (rawId: unknown) => {
+          const sid = String(rawId || '');
+          return !sid.startsWith('sf-') && !sid.startsWith('all-fs-');
+        };
+        const orgSales: SalesFactRow[] = ((sRes.data || []) as Record<string, unknown>[])
+          .filter((r) => isAllowedFactId(r.id))
+          .map((r) => ({
           id: String(r.id),
           orderNumber: String(r.order_number),
           date: String(r.date),
@@ -220,8 +226,8 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
           returned: Boolean(r.returned),
         }));
 
-        // Avoid double-counting: only fall back to native fact_sales when org has no stg_sales_facts rows
-        if (!sRes.data?.length && !nativeFactRes.error && Array.isArray(nativeFactRes.data)) {
+        // Avoid double-counting: Allure pushes real alr-* facts directly to HQ stg_sales_facts
+        if (org !== 'Allure' && orgSales.length === 0 && !nativeFactRes.error && Array.isArray(nativeFactRes.data)) {
           nativeFactRes.data.forEach((r: Record<string, unknown>, idx) => {
             const mName = String(r.month || 'Jan');
             const mIdx = MONTH_NAMES.indexOf(mName);

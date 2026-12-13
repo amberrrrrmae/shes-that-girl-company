@@ -212,11 +212,19 @@ const mapRestockFromDb = (r: Record<string, unknown>): RestockRequest => ({
   notifiedBackAt: r.notified_back_at ? String(r.notified_back_at) : undefined,
 });
 
+const isCleanFactId = (id: unknown) => {
+  const s = String(id || '');
+  return !s.startsWith('sf-') && !s.startsWith('all-');
+};
+
 async function seedAllTables(state: AdminStoreState): Promise<void> {
   if (!supabase) return;
+  const cleanSales = state.sales.filter((s) => isCleanFactId(s.id));
   await Promise.all([
     supabase.from('stg_products').upsert(state.products.map(mapProductToDb)),
-    supabase.from('stg_sales_facts').upsert(state.sales.map(mapSaleToDb)),
+    cleanSales.length
+      ? supabase.from('stg_sales_facts').upsert(cleanSales.map(mapSaleToDb))
+      : Promise.resolve(),
     supabase.from('stg_stock_movements').upsert(
       state.stockMovements.map((m) => ({
         id: m.id,
@@ -368,7 +376,7 @@ export async function hydrateStoreFromSupabase(
       products: dbProducts
         .filter((r) => r.source === 'Org Sync')
         .map(mapProductFromDb),
-      sales: dbSales.map(mapSaleFromDb),
+      sales: dbSales.filter((r) => isCleanFactId(r.id)).map(mapSaleFromDb),
       stockMovements: (mvRes.data || []).map(
         (r: Record<string, unknown>): StockMovement => ({
           id: String(r.id),
