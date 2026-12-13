@@ -775,13 +775,15 @@ export function loadStore(): AdminStoreState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AdminStoreState>;
-      const patchedSales = (parsed.sales || []).map((s, idx) => ({
-        ...s,
-        timestamp: s.timestamp || `${String(9 + (idx % 9)).padStart(2, '0')}:15:00`,
-      }));
+      const patchedSales = (parsed.sales || [])
+        .filter((s) => !String(s.id || '').startsWith('sf-'))
+        .map((s, idx) => ({
+          ...s,
+          timestamp: s.timestamp || `${String(9 + (idx % 9)).padStart(2, '0')}:15:00`,
+        }));
       return {
         products: parsed.products || INITIAL_PRODUCTS,
-        sales: patchedSales.length ? patchedSales : buildThreeYearSales(),
+        sales: patchedSales,
         stockMovements: parsed.stockMovements || [],
         damages: parsed.damages || INITIAL_DAMAGES,
         accounts: parsed.accounts || INITIAL_ACCOUNTS,
@@ -797,18 +799,8 @@ export function loadStore(): AdminStoreState {
   } catch {
     // ignore storage parse failure and re-seed
   }
-  const sales = buildThreeYearSales();
-  const movements: StockMovement[] = sales.slice(0, 12).map((s, idx) => ({
-    id: `mv-${idx + 1}`,
-    date: s.date,
-    timestamp: '11:00:00',
-    productId: s.productId,
-    product: s.product,
-    org: s.org,
-    delta: -s.qty,
-    reason: 'Sale',
-    ref: s.orderNumber,
-  }));
+  const sales: SalesFactRow[] = [];
+  const movements: StockMovement[] = [];
 
   const seeded: AdminStoreState = {
     products: INITIAL_PRODUCTS,
