@@ -1,0 +1,10 @@
+{
+  "name": "shes-that-girl-company",
+  "version": "1.0.0",
+  "private": true,
+  "description": "She's That Girl Co. Federated Multi-Organization E-Commerce, ERP & 3-Year DWBI Monorepo",
+  "scripts": {
+    "dev:parent": "npm --prefix core-parent-system run dev",
+    "build:parent": "npm --prefix core-parent-system run build"
+  }
+}

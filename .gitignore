@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Build outputs
+dist/
+*/dist/
+.next/
+*/.next/
+build/
+
+# Environment variables & local sync caches
+.env
+.env.*
+!.env.example
+.vercel/
+*/.vercel/
+.org-sync-*.json
+*/.org-sync-*.json
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
