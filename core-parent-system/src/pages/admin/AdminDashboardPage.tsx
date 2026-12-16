@@ -382,8 +382,8 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex bg-[#FFF6F2] text-[#2A1216] font-sans">
-      {/* Zero-Scroll On-Theme Editorial Sidebar */}
-      <aside className="hidden lg:flex h-screen sticky top-0 w-56 shrink-0 flex-col justify-between bg-[#FFFBF8] border-r border-[#AF1718]/15 overflow-hidden">
+      {/* Editorial Sidebar with auto-scroll for Connected Systems */}
+      <aside className="hidden lg:flex h-screen sticky top-0 w-56 shrink-0 flex-col justify-between bg-[#FFFBF8] border-r border-[#AF1718]/15 overflow-y-auto">
         <div>
           <div className="h-14 px-3 flex items-center gap-2 bg-[#FFDCE8] border-b border-[#AF1718]/20">
             <MonogramGLogo className="w-7 h-7 shrink-0" color="#AF1718" accentColor="#AF1718" />

@@ -147,8 +147,10 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
 
         orgStatuses[org] = 'live';
 
-        // 1. Products (stg_products + native products)
-        const orgProducts: ProductItem[] = ((pRes.data || []) as Record<string, unknown>[]).map((r) => ({
+        // 1. Products (stg_products; filter out duplicate Allure prod_* uploads)
+        const orgProducts: ProductItem[] = ((pRes.data || []) as Record<string, unknown>[])
+          .filter((r) => !(org === 'Allure' && String(r.id || '').startsWith('prod_')))
+          .map((r) => ({
           id: String(r.id),
           sku: String(r.sku),
           name: String(r.name),
@@ -195,10 +197,10 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
           }
         }
 
-        // 2. Sales Facts (stg_sales_facts + native orders; skip legacy sf-* and Allure all-fs-* duplicates)
+        // 2. Sales Facts (stg_sales_facts + native orders; skip legacy sf-*, all-fs-*, and Poise pop-item_* duplicates)
         const isAllowedFactId = (rawId: unknown) => {
           const sid = String(rawId || '');
-          return !sid.startsWith('sf-') && !sid.startsWith('all-fs-');
+          return !sid.startsWith('sf-') && !sid.startsWith('all-fs-') && !sid.startsWith('pop-item_');
         };
         const orgSales: SalesFactRow[] = ((sRes.data || []) as Record<string, unknown>[])
           .filter((r) => isAllowedFactId(r.id))

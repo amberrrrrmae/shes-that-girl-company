@@ -214,11 +214,16 @@ const mapRestockFromDb = (r: Record<string, unknown>): RestockRequest => ({
 
 const isCleanFactId = (id: unknown) => {
   const s = String(id || '');
-  return !s.startsWith('sf-') && !s.startsWith('all-');
+  return !s.startsWith('sf-') && !s.startsWith('all-') && !s.startsWith('pop-item_');
 };
 
-const isCleanProd = (p: { id?: unknown; org?: unknown }) =>
-  !(String(p.org || '') === 'Fitte' && /^prod-\d+$/.test(String(p.id || '')));
+const isCleanProd = (p: { id?: unknown; org?: unknown }) => {
+  const sid = String(p.id || '');
+  const org = String(p.org || '');
+  if (org === 'Fitte' && /^prod-\d+$/.test(sid)) return false;
+  if (org === 'Allure' && sid.startsWith('prod_')) return false;
+  return true;
+};
 
 async function seedAllTables(state: AdminStoreState): Promise<void> {
   if (!supabase) return;

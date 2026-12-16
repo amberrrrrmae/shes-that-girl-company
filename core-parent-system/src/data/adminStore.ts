@@ -778,16 +778,17 @@ export function loadStore(): AdminStoreState {
       const patchedSales = (parsed.sales || [])
         .filter((s) => {
           const sid = String(s.id || '');
-          return !sid.startsWith('sf-') && !sid.startsWith('all-');
+          return !sid.startsWith('sf-') && !sid.startsWith('all-') && !sid.startsWith('pop-item_');
         })
         .map((s, idx) => ({
           ...s,
           timestamp: s.timestamp || `${String(9 + (idx % 9)).padStart(2, '0')}:15:00`,
         }));
       return {
-        products: (parsed.products || INITIAL_PRODUCTS).filter(
-          (p) => !(p.org === 'Fitte' && /^prod-\d+$/.test(String(p.id || '')))
-        ),
+        products: (parsed.products || INITIAL_PRODUCTS).filter((p) => {
+          const sid = String(p.id || '');
+          return !(p.org === 'Fitte' && /^prod-\d+$/.test(sid)) && !(p.org === 'Allure' && sid.startsWith('prod_'));
+        }),
         sales: patchedSales,
         stockMovements: parsed.stockMovements || [],
         damages: parsed.damages || INITIAL_DAMAGES,
