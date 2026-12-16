@@ -474,7 +474,7 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
           });
         }
 
-        // 8. Activity Logs (stg_activity_logs + native security_logs)
+        // Keep External System security_logs & login_attempts strictly in External Logs tab (Category B)
         const orgActs: ActivityLog[] = ((actRes.data || []) as Record<string, unknown>[]).map((r) => ({
           id: String(r.id),
           date: String(r.date),
@@ -486,23 +486,6 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
           category: r.category as ActivityLog['category'],
         }));
 
-        if (!nativeSecRes.error && Array.isArray(nativeSecRes.data)) {
-          (nativeSecRes.data as Record<string, unknown>[]).forEach((r) => {
-            const iso = String(r.created_at || '2026-12-11T09:00:00Z');
-            orgActs.push({
-              id: `${org.slice(0, 3).toLowerCase()}-sec-${String(r.id)}`,
-              date: iso.slice(0, 10),
-              timestamp: iso.slice(11, 19) || '09:00:00',
-              actor: String(r.email || r.actor_email || org),
-              org,
-              action: String(r.event || 'Security Event'),
-              detail: String(r.detail || ''),
-              category: 'Auth',
-            });
-          });
-        }
-
-        // 9. Auth Logs (stg_auth_logs + native login_attempts)
         const orgAuths: AuthAttemptLog[] = ((authRes.data || []) as Record<string, unknown>[]).map((r) => ({
           id: String(r.id),
           date: String(r.date),
@@ -513,23 +496,6 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
           reason: String(r.reason),
           ip: String(r.ip),
         }));
-
-        if (!nativeLoginRes.error && Array.isArray(nativeLoginRes.data)) {
-          (nativeLoginRes.data as Record<string, unknown>[]).forEach((r) => {
-            const iso = String(r.last_attempt || '2026-12-11T09:00:00Z');
-            const st = String(r.last_status || 'success').toLowerCase();
-            orgAuths.push({
-              id: `${org.slice(0, 3).toLowerCase()}-la-${String(r.email)}`,
-              date: iso.slice(0, 10),
-              timestamp: iso.slice(11, 19) || '09:00:00',
-              email: String(r.email || ''),
-              org,
-              status: st.includes('lock') ? 'Locked Out' : st.includes('fail') ? 'Failed' : 'Success',
-              reason: `Org auth status: ${st} (${Number(r.failed_count || 0)} failed strikes)`,
-              ip: '127.0.0.1',
-            });
-          });
-        }
 
         // Merge products deduplicated by SKU or ID
         const pMerge = (() => {

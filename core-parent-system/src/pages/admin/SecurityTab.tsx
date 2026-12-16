@@ -238,7 +238,14 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
     <div className="space-y-4">
       <div className="rounded-xl border border-[#AF1718]/15 bg-[#FFFBF8] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-heading text-base font-bold text-[#2A1216]">Activity Log</h2>
+          <div>
+            <span className="font-subheading text-[9px] tracking-[0.2em] text-[#AF1718]">
+              Category A · System 4 Master Audit Log
+            </span>
+            <h2 className="font-heading text-base font-bold text-[#2A1216]">
+              Admin Activity &amp; Remote Operation Audit Log
+            </h2>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <AnimatedSearchBar value={search} onChange={setSearch} placeholder="Search actor or action…" />
             <div className="flex flex-wrap gap-1">

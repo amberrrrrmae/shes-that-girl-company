@@ -22,6 +22,10 @@ import {
   Truck,
   ChevronDown,
   Check,
+  Server,
+  Globe,
+  Activity,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   appendActivity,
@@ -59,6 +63,7 @@ import { SuppliersTab } from './SuppliersTab';
 import { ReportsTab } from './ReportsTab';
 import { SecurityTab } from './SecurityTab';
 import { RolesView } from './RolesView';
+import { ConnectedSystemsTab } from './ConnectedSystemsTab';
 import {
   ProductsView,
   InventoryView,
@@ -80,7 +85,13 @@ type AdminTab =
   | 'roles'
   | 'audit'
   | 'reports'
-  | 'settings';
+  | 'settings'
+  | 'sys1'
+  | 'sys2'
+  | 'sys3'
+  | 'ext-accounts'
+  | 'ext-logs'
+  | 'integrations';
 
 type ReportSubView = 'Overview' | 'OLAP Cube Explorer' | 'ETL & Warehouse';
 
@@ -116,6 +127,17 @@ const SIDEBAR_GROUPS: {
     items: [
       { id: 'reports', label: 'Reports', crumb: 'Analytics / OLAP Cube Explorer', icon: BarChart3 },
       { id: 'settings', label: 'Settings', crumb: 'Administration / My Account & Settings', icon: Settings },
+    ],
+  },
+  {
+    heading: 'Connected Systems',
+    items: [
+      { id: 'sys1', label: 'Sys 1: Poise', crumb: 'Connected / System 1 (Poise on Paper)', icon: Globe },
+      { id: 'sys2', label: 'Sys 2: Allure', crumb: 'Connected / System 2 (Allure)', icon: Globe },
+      { id: 'sys3', label: 'Sys 3: Fitte', crumb: 'Connected / System 3 (Fitte)', icon: Globe },
+      { id: 'ext-accounts', label: 'External Users', crumb: 'Connected / Global External User Directory', icon: ShieldCheck },
+      { id: 'ext-logs', label: 'External Logs', crumb: 'Connected / External System Activity Logs', icon: Activity },
+      { id: 'integrations', label: 'Integrations', crumb: 'Connected / Integration Health & Config', icon: Server },
     ],
   },
 ];
@@ -368,11 +390,11 @@ export const AdminDashboardPage: React.FC = () => {
             <AlternateWordmarkLogo className="w-38 h-auto" color="#AF1718" accentColor="#AF1718" />
           </div>
 
-          <nav className="p-2 space-y-2">
+          <nav className="px-2 py-1.5 space-y-1.5">
             {SIDEBAR_GROUPS.map((grp, gi) => (
               <div key={gi}>
                 {grp.heading && (
-                  <div className="px-2.5 pb-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#AF1718]/75">
+                  <div className="px-2.5 pb-0.5 text-[8.5px] font-semibold uppercase tracking-[0.16em] text-[#AF1718]/75">
                     {grp.heading}
                   </div>
                 )}
@@ -385,7 +407,7 @@ export const AdminDashboardPage: React.FC = () => {
                         key={t.id}
                         type="button"
                         onClick={() => handleSwitchTab(t.id)}
-                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1 text-[12px] font-medium transition cursor-pointer ${
+                        className={`flex w-full items-center justify-between rounded-md px-2.5 py-[3px] text-[11px] font-medium transition cursor-pointer ${
                           active
                             ? 'bg-[#FFDCE8]/75 text-[#AF1718] font-semibold border-l-2 border-[#AF1718]'
                             : 'text-[#2A1216]/75 hover:bg-[#FFDCE8]/35 hover:text-[#2A1216]'
@@ -834,6 +856,28 @@ export const AdminDashboardPage: React.FC = () => {
                   orgFilter={orgFilter}
                   actorEmail={session.email}
                   onUpdateState={handleUpdateState}
+                />
+              )}
+              {(activeTab === 'sys1' ||
+                activeTab === 'sys2' ||
+                activeTab === 'sys3' ||
+                activeTab === 'ext-accounts' ||
+                activeTab === 'ext-logs' ||
+                activeTab === 'integrations') && (
+                <ConnectedSystemsTab
+                  mode={activeTab}
+                  adminEmail={session.email}
+                  onSyncAll={() => {
+                    void pullAllOrgsIntoSuperadmin(loadStore()).then((fed) => {
+                      setOrgStatuses(fed.orgStatuses);
+                      if (fed.changed) setStore(fed.next);
+                    });
+                  }}
+                  onAuditChanged={() => {
+                    void hydrateStoreFromSupabase(loadStore()).then((res) => {
+                      if (res.status === 'live') setStore(res.state);
+                    });
+                  }}
                 />
               )}
             </motion.div>
