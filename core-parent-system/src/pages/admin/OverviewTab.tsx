@@ -44,12 +44,13 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
   const kpis = useMemo(() => {
     const netRev = scopedSales.reduce((acc, s) => acc + s.netRevenue, 0);
+    const grossRev = scopedSales.reduce((acc, s) => acc + s.grossSales, 0);
     const profit = scopedSales.reduce((acc, s) => acc + s.profit, 0);
     const orders = new Set(scopedSales.map((s) => s.orderNumber)).size;
     const aov = orders ? Math.round(netRev / orders) : 0;
     const lowStock = scopedProducts.filter((p) => p.stock <= p.reorderPoint).length;
     const returns = new Set(scopedSales.filter((s) => s.returned).map((s) => s.orderNumber)).size;
-    return { netRev, profit, orders, aov, lowStock, returns };
+    return { netRev, grossRev, profit, orders, aov, lowStock, returns };
   }, [scopedSales, scopedProducts]);
 
   // 12-Month Interactive SVG Line/Area Series
@@ -194,7 +195,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       {/* 4 Animated KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {[
-          { label: 'Net Revenue', value: formatPHP(kpis.netRev), sub: `Net profit ${formatPHP(kpis.profit)}` },
+          {
+            label: 'Net Revenue',
+            value: formatPHP(kpis.netRev),
+            sub: `Gross ${formatPHP(kpis.grossRev)} · Profit ${formatPHP(kpis.profit)}`,
+          },
           {
             label: 'Orders',
             value: String(kpis.orders),

@@ -214,7 +214,7 @@ const mapRestockFromDb = (r: Record<string, unknown>): RestockRequest => ({
 
 const isCleanFactId = (id: unknown) => {
   const s = String(id || '');
-  return !s.startsWith('sf-') && !s.startsWith('all-') && !s.startsWith('pop-item_');
+  return !s.startsWith('sf-') && !s.startsWith('all-') && !s.startsWith('pop-item_') && !s.startsWith('pop-ORD-');
 };
 
 const isCleanProd = (p: { id?: unknown; org?: unknown }) => {

@@ -197,10 +197,12 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
           }
         }
 
-        // 2. Sales Facts (stg_sales_facts + native orders; skip legacy sf-*, all-fs-*, and Poise pop-item_* duplicates)
+        // 2. Sales Facts (stg_sales_facts + native orders; skip legacy sf-*, all-fs-*, pop-item_*, and partial Poise pop-ORD-*)
         const isAllowedFactId = (rawId: unknown) => {
           const sid = String(rawId || '');
-          return !sid.startsWith('sf-') && !sid.startsWith('all-fs-') && !sid.startsWith('pop-item_');
+          if (sid.startsWith('sf-') || sid.startsWith('all-fs-') || sid.startsWith('pop-item_')) return false;
+          if (org === 'Poise on Paper' && sid.startsWith('pop-ORD-')) return false;
+          return true;
         };
         const orgSales: SalesFactRow[] = ((sRes.data || []) as Record<string, unknown>[])
           .filter((r) => isAllowedFactId(r.id))
@@ -287,6 +289,40 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
             const year = (Number(yStr) || 2026) as SalesFactRow['year'];
             const month = Number(mStr) || 12;
             const items = Array.isArray(o.items) ? (o.items as Record<string, unknown>[]) : [];
+            if (!items.length && Number(o.total_amount ?? o.total ?? 0) > 0) {
+              const tot = Number(o.total_amount ?? o.total ?? 0);
+              const disc = Number(o.discount_amount ?? o.discount ?? 0);
+              const cost = Math.round(tot * 0.42);
+              const addr = (o.shipping_address || {}) as Record<string, unknown>;
+              orgSales.push({
+                id: `${org === 'Poise on Paper' ? 'pop' : org.slice(0, 3).toLowerCase()}-ord-${ordNo}`,
+                orderNumber: ordNo,
+                date,
+                timestamp,
+                year,
+                quarter: `Q${Math.ceil(month / 3)}` as SalesFactRow['quarter'],
+                month,
+                monthLabel: MONTH_NAMES[month - 1] || 'Dec',
+                org,
+                productId: `${org.slice(0, 3).toLowerCase()}-order`,
+                product: `${org} Order (${String(o.voucher_code || o.coupon_code || 'Standard')})`,
+                category: org === 'Poise on Paper' ? 'Journals & Stationery' : 'Collection',
+                region: String(o.region || addr.province || 'Metro Manila'),
+                city: String(o.city || addr.city || 'Makati'),
+                customer: String(o.customer_name || o.user_email || o.customer_email || 'Patron'),
+                segment: 'Returning',
+                paymentMethod: normPayment(String(o.payment_method || '')),
+                qty: 1,
+                unitPrice: tot,
+                discount: disc,
+                cost,
+                grossSales: tot + disc,
+                netRevenue: tot,
+                profit: Math.max(0, tot - cost),
+                returned: String(o.status || '').toLowerCase().includes('return'),
+              });
+              return;
+            }
             items.forEach((it, iIdx) => {
               const qty = Math.max(1, Number(it.quantity || 1));
               const unitPrice = Number(it.unit_price || 0);

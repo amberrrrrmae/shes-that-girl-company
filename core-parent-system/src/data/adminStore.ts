@@ -778,7 +778,12 @@ export function loadStore(): AdminStoreState {
       const patchedSales = (parsed.sales || [])
         .filter((s) => {
           const sid = String(s.id || '');
-          return !sid.startsWith('sf-') && !sid.startsWith('all-') && !sid.startsWith('pop-item_');
+          return (
+            !sid.startsWith('sf-') &&
+            !sid.startsWith('all-') &&
+            !sid.startsWith('pop-item_') &&
+            !sid.startsWith('pop-ORD-')
+          );
         })
         .map((s, idx) => ({
           ...s,
