@@ -47,6 +47,15 @@ export const HousePage: React.FC<HousePageProps> = ({ houseId, onSelectObject })
 
               <div className="pt-2 flex flex-wrap gap-3">
                 <a
+                  href={house.liveStoreUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#AF1718] px-6 py-2.5 text-xs font-subheading tracking-widest text-white hover:bg-[#8E1213] transition"
+                >
+                  <span>Shop {house.name}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+                <a
                   href="#pieces"
                   className="inline-flex items-center gap-2 rounded-full bg-[#2A1216] px-6 py-2.5 text-xs font-subheading tracking-widest text-[#FFF6F2] hover:bg-[#AF1718] transition"
                 >

@@ -30,18 +30,15 @@ import {
 import {
   appendActivity,
   clearAdminSession,
-  fetchSyncedOrgProducts,
-  fetchSyncedRestockRequests,
   getAdminSession,
   loadStore,
-  mergeExternalOrgProducts,
   mergeExternalRestockRequests,
-  ORG_PRODUCTS_INBOX_KEY,
   recordAuthEvent,
   saveStore,
   type AdminStoreState,
   type HouseFilter,
 } from '../../data/adminStore';
+import { fetchRestockRequests } from '../../lib/integrationApi';
 import {
   hydrateStoreFromSupabase,
   pushStoreToSupabase,
@@ -213,50 +210,28 @@ export const AdminDashboardPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    const syncOrgProducts = async () => {
-      const [items, reqs] = await Promise.all([
-        fetchSyncedOrgProducts(),
-        fetchSyncedRestockRequests(),
-      ]);
-      if (!active) return;
-      if (items.length || reqs.length) {
+    const syncRestockViaServer = async () => {
+      if (!session?.email) return;
+      try {
+        const res = await fetchRestockRequests(session.email);
+        if (!active || !res.requests?.length) return;
         setStore((prev) => {
-          let current = prev;
-          let dirty = false;
-          if (items.length) {
-            const r1 = mergeExternalOrgProducts(current, items);
-            if (r1.changed) {
-              current = r1.next;
-              dirty = true;
-            }
-          }
-          if (reqs.length) {
-            const r2 = mergeExternalRestockRequests(current, reqs);
-            if (r2.changed) {
-              current = r2.next;
-              dirty = true;
-            }
-          }
-          return dirty ? current : prev;
+          const r2 = mergeExternalRestockRequests(prev, res.requests);
+          return r2.changed ? r2.next : prev;
         });
+      } catch {
+        // fallback silently if server endpoint offline during static dev
       }
     };
-    void syncOrgProducts();
+    void syncRestockViaServer();
     const timer = window.setInterval(() => {
-      void syncOrgProducts();
-    }, 4000);
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === ORG_PRODUCTS_INBOX_KEY) {
-        void syncOrgProducts();
-      }
-    };
-    window.addEventListener('storage', onStorage);
+      void syncRestockViaServer();
+    }, 8000);
     return () => {
       active = false;
       window.clearInterval(timer);
-      window.removeEventListener('storage', onStorage);
     };
-  }, []);
+  }, [session?.email]);
 
   const notifications = useMemo(() => {
     const items: { id: string; title: string; detail: string; time: string; tab: AdminTab; kind: 'warn' | 'lock' | 'inq' | 'dmg' }[] = [];

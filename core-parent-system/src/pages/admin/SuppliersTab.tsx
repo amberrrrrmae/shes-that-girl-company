@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   BellRing,
 } from 'lucide-react';
+import { sendRestockAction } from '../../lib/integrationApi';
 import {
   createPurchaseOrder,
   createRestockRequest,
@@ -72,6 +73,8 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
   } | null>(null);
 
   const [newReqOpen, setNewReqOpen] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [submittingSync, setSubmittingSync] = useState(false);
   const defaultProd =
     state.products.find((p) => orgFilter === 'All Houses' || p.org === orgFilter) ||
     state.products[0];
@@ -159,7 +162,7 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
     });
   };
 
-  const handleSubmitPo = (e: React.FormEvent) => {
+  const handleSubmitPo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!poModal || !poModal.productName.trim()) return;
     const next = createPurchaseOrder(state, {
@@ -172,20 +175,67 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
       restockRequestId: poModal.restockRequestId,
     });
     onUpdateState(next);
+    const linkedReq = poModal.restockRequestId
+      ? next.restockRequests.find((r) => r.id === poModal.restockRequestId)
+      : undefined;
     setPoModal(null);
+    if (linkedReq) {
+      setSubmittingSync(true);
+      try {
+        const res = await sendRestockAction(actorEmail, {
+          action: 'dispatch_po',
+          requestId: linkedReq.id,
+          org: linkedReq.org,
+          supplierId: linkedReq.supplierId,
+          supplierName: linkedReq.supplierName,
+          poNumber: linkedReq.poNumber,
+        });
+        setSyncNotice({
+          ok: true,
+          text: `PO synced to HQ (${res.hqResult}) & ${linkedReq.org} (${res.orgResult}) · ${res.requestId}`,
+        });
+      } catch (err) {
+        setSyncNotice({
+          ok: false,
+          text: err instanceof Error ? err.message : 'Failed to push PO status to org',
+        });
+      } finally {
+        setSubmittingSync(false);
+      }
+    }
   };
 
-  const handleSendNotifyBack = (e: React.FormEvent) => {
+  const handleSendNotifyBack = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!replyModal) return;
-    const next = notifyOrgRestockCleared(
-      state,
-      replyModal.req.id,
-      replyModal.message,
-      actorEmail
-    );
+    const reqTarget = replyModal.req;
+    const replyMsg = replyModal.message;
+    const next = notifyOrgRestockCleared(state, reqTarget.id, replyMsg, actorEmail);
     onUpdateState(next);
     setReplyModal(null);
+    setSubmittingSync(true);
+    try {
+      const res = await sendRestockAction(actorEmail, {
+        action: 'notify_clear',
+        requestId: reqTarget.id,
+        org: reqTarget.org,
+        supplierId: reqTarget.supplierId,
+        supplierName: reqTarget.supplierName,
+        poNumber: reqTarget.poNumber,
+        adminReply: replyMsg,
+      });
+      setSyncNotice({
+        ok: true,
+        text: `Reply delivered to HQ (${res.hqResult}) & ${reqTarget.org} (${res.orgResult}) · ${res.requestId}`,
+      });
+    } catch (err) {
+      setSyncNotice({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Failed to persist reply to target org',
+      });
+    } finally {
+      setSubmittingSync(false);
+    }
   };
 
   const handleCreateOrgReq = (e: React.FormEvent) => {
@@ -219,6 +269,24 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
 
   return (
     <div className="space-y-4">
+      {syncNotice && (
+        <div
+          className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs font-semibold ${
+            syncNotice.ok
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+              : 'border-[#AF1718]/30 bg-[#FFDCE8] text-[#AF1718]'
+          }`}
+        >
+          <span>{submittingSync ? 'Syncing with organization...' : syncNotice.text}</span>
+          <button
+            type="button"
+            onClick={() => setSyncNotice(null)}
+            className="ml-3 rounded p-0.5 hover:bg-black/5 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
       {/* Section 0: Two-Way Org Restock Notes & Delivery Clearance */}
       <section className="rounded-xl border border-[#AF1718]/20 bg-[#FFFBF8] p-4 shadow-2xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

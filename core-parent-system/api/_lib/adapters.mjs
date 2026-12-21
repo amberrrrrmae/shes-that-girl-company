@@ -7,6 +7,7 @@ export const SYSTEM_ADAPTERS = {
     id: 'sys1',
     name: 'Poise on Paper',
     label: 'System 1 · Poise on Paper',
+    storefrontUrl: 'https://dist-woad-eight-66.vercel.app',
     url: process.env.VITE_POISE_SUPABASE_URL || '',
     secret: process.env.POISE_SUPABASE_SECRET_KEY || '',
     publishable: process.env.VITE_POISE_SUPABASE_KEY || '',
@@ -18,12 +19,21 @@ export const SYSTEM_ADAPTERS = {
       orders: 'orders',
       activityLogs: 'audit_logs',
       loginAttempts: 'login_attempts',
+      coupons: 'vouchers',
+      shipping: null,
+      rewards: 'points_transactions',
+      support: 'support_tickets',
+      returns: 'stg_damages',
+      reviews: null,
+      restockRequests: 'stg_restock_requests',
+      inquiries: 'stg_inquiries',
     },
   },
   sys2: {
     id: 'sys2',
     name: 'Allure',
     label: 'System 2 · Allure',
+    storefrontUrl: 'https://shes-that-girl-company.vercel.app',
     url: process.env.VITE_ALLURE_SUPABASE_URL || '',
     secret: process.env.ALLURE_SUPABASE_SECRET_KEY || '',
     publishable: process.env.VITE_ALLURE_SUPABASE_KEY || '',
@@ -35,12 +45,21 @@ export const SYSTEM_ADAPTERS = {
       orders: 'orders',
       activityLogs: 'security_logs',
       loginAttempts: 'login_attempts',
+      coupons: 'coupons',
+      shipping: 'shipping_zones',
+      rewards: 'rewards_ledger',
+      support: 'tickets',
+      returns: 'return_damages',
+      reviews: null,
+      restockRequests: 'stg_restock_requests',
+      inquiries: 'stg_inquiries',
     },
   },
   sys3: {
     id: 'sys3',
     name: 'Fitte',
     label: 'System 3 · Fitte',
+    storefrontUrl: 'https://fitte-omega.vercel.app',
     url: process.env.VITE_FITTE_SUPABASE_URL || '',
     secret: process.env.FITTE_SUPABASE_SECRET_KEY || '',
     publishable: process.env.VITE_FITTE_SUPABASE_KEY || '',
@@ -52,9 +71,23 @@ export const SYSTEM_ADAPTERS = {
       orders: 'orders',
       activityLogs: 'security_logs',
       loginAttempts: 'login_attempts',
+      coupons: 'coupons',
+      shipping: 'shipping_zones',
+      rewards: 'rewards_ledger',
+      support: 'support_tickets',
+      returns: 'return_damages',
+      reviews: 'reviews',
+      restockRequests: 'stg_restock_requests',
+      inquiries: 'stg_inquiries',
     },
   },
 };
+
+export function findAdapterByOrgName(orgName) {
+  return Object.values(SYSTEM_ADAPTERS).find(
+    (a) => a.name.toLowerCase() === String(orgName || '').trim().toLowerCase()
+  );
+}
 
 export function getHqConfig() {
   return {
@@ -79,6 +112,7 @@ export function manilaNow() {
   return {
     date: `${parts.year}-${parts.month}-${parts.day}`,
     timestamp: `${parts.hour}:${parts.minute}:${parts.second}`,
+    full: `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`,
   };
 }
 
@@ -176,7 +210,7 @@ export async function verifyAdminRequest(req, { requirePin = false } = {}) {
 
 export async function probeTable(adapter, table) {
   if (!adapter.url || !adapter.secret || !table) {
-    return { status: 'Unsupported', count: null, error: 'No endpoint or credentials configured' };
+    return { status: 'Unsupported', count: null, error: 'No endpoint or table configured' };
   }
   const start = Date.now();
   try {

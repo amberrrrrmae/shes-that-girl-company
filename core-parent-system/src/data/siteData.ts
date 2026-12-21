@@ -6,6 +6,7 @@ export interface HouseInfo {
   name: string;
   category: string;
   slug: string;
+  liveStoreUrl: string;
   tagline: string;
   cardDesc: string;
   heroBg: string;
@@ -48,6 +49,7 @@ export const HOUSES: HouseInfo[] = [
     name: 'Poise on Paper',
     category: 'Journal essentials',
     slug: '/poise-on-paper',
+    liveStoreUrl: 'https://dist-woad-eight-66.vercel.app',
     tagline: 'The ink of intention.',
     cardDesc: 'Paper goods for the woman who thinks in paragraphs.',
     heroBg: '#B6DFF8',
@@ -108,6 +110,7 @@ export const HOUSES: HouseInfo[] = [
     name: 'Allure',
     category: 'Beauty essentials',
     slug: '/allure',
+    liveStoreUrl: 'https://shes-that-girl-company.vercel.app',
     tagline: 'The radiance of self.',
     cardDesc: 'Four objects, each built around a ritual instead of a routine.',
     heroBg: '#FFDCE8',
@@ -173,6 +176,7 @@ export const HOUSES: HouseInfo[] = [
     name: 'Fitte',
     category: 'Fashion essentials',
     slug: '/fitte',
+    liveStoreUrl: 'https://fitte-omega.vercel.app',
     tagline: 'The architecture of form.',
     cardDesc: 'Tailoring for a body that has things to do.',
     heroBg: '#AF1718',

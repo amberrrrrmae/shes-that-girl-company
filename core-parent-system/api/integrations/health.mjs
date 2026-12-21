@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       if (configured) {
         const t0 = Date.now();
         try {
-          const ar = await fetch(`${adapter.url}/auth/v1/admin/users?page=1&per_page=1`, {
+          const ar = await fetch(`${adapter.url}/auth/v1/admin/users?page=1&per_page=100`, {
             headers: {
               apikey: adapter.secret,
               Authorization: `Bearer ${adapter.secret}`,
@@ -37,15 +37,34 @@ export default async function handler(req, res) {
         }
       }
 
-      const [customers, products, inventory, activityLogs, historical] = await Promise.all([
+      const [
+        customers,
+        products,
+        inventory,
+        activityLogs,
+        historical,
+        coupons,
+        shipping,
+        rewards,
+        support,
+        returns,
+        reviews,
+        restockRequests,
+      ] = await Promise.all([
         probeTable(adapter, adapter.tables.customers),
         probeTable(adapter, adapter.tables.products),
         probeTable(adapter, adapter.tables.inventory),
         probeTable(adapter, adapter.tables.activityLogs),
         probeTable(adapter, adapter.tables.salesHistory),
+        probeTable(adapter, adapter.tables.coupons),
+        probeTable(adapter, adapter.tables.shipping),
+        probeTable(adapter, adapter.tables.rewards),
+        probeTable(adapter, adapter.tables.support),
+        probeTable(adapter, adapter.tables.returns),
+        probeTable(adapter, adapter.tables.reviews),
+        probeTable(adapter, adapter.tables.restockRequests),
       ]);
 
-      // Check actual years available for historical data without inventing missing coverage
       let yearsAvailable = [];
       if (historical.status === 'Connected') {
         try {
@@ -74,6 +93,7 @@ export default async function handler(req, res) {
         systemId: adapter.id,
         name: adapter.name,
         label: adapter.label,
+        storefrontUrl: adapter.storefrontUrl,
         appUrl: adapter.url ? adapter.url.replace('https://', '') : '',
         authMethod: 'Supabase Service Role (Server-Only)',
         credentialsConfigured: configured,
@@ -86,6 +106,13 @@ export default async function handler(req, res) {
           inventory,
           activityLogs,
           historicalData: { ...historical, status: historicalStatus, coverageYears: yearsAvailable },
+          coupons,
+          shipping,
+          rewards,
+          support,
+          returns,
+          reviews,
+          restockRequests,
         },
         capabilities: {
           viewAccounts: accountsProbe.status === 'Connected',
@@ -100,6 +127,13 @@ export default async function handler(req, res) {
           readProducts: products.status === 'Connected',
           readInventory: inventory.status === 'Connected',
           readLogs: activityLogs.status === 'Connected',
+          readCoupons: coupons.status === 'Connected',
+          readShipping: shipping.status === 'Connected',
+          readRewards: rewards.status === 'Connected',
+          readSupport: support.status === 'Connected',
+          readReturns: returns.status === 'Connected',
+          readReviews: reviews.status === 'Connected',
+          twoWayRestock: restockRequests.status === 'Connected',
         },
       };
     })

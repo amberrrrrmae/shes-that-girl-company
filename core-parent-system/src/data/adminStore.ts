@@ -1459,8 +1459,8 @@ export function mergeExternalRestockRequests(
 
   for (const item of incoming) {
     if (!item.id || !item.org) continue;
-    const exists = restockRequests.some((r) => r.id === item.id);
-    if (!exists) {
+    const idx = restockRequests.findIndex((r) => r.id === item.id);
+    if (idx < 0) {
       restockRequests = [item, ...restockRequests];
       activityLogs = [
         {
@@ -1476,6 +1476,38 @@ export function mergeExternalRestockRequests(
         ...activityLogs,
       ];
       changed = true;
+    } else {
+      const ex = restockRequests[idx];
+      const rank: Record<string, number> = {
+        Pending: 0,
+        'Supplier Contacted': 1,
+        'Cleared & Delivery Scheduled': 2,
+      };
+      const status = (rank[item.status] ?? 0) > (rank[ex.status] ?? 0) ? item.status : ex.status;
+      const merged: RestockRequest = {
+        ...ex,
+        product: item.product || ex.product,
+        productId: item.productId || ex.productId,
+        currentStock: item.currentStock,
+        requestedQty: item.requestedQty || ex.requestedQty,
+        note: item.note || ex.note,
+        status,
+        adminReply: ex.adminReply || item.adminReply,
+        notifiedBackAt: ex.notifiedBackAt || item.notifiedBackAt,
+        poNumber: ex.poNumber || item.poNumber,
+        supplierId: ex.supplierId || item.supplierId,
+        supplierName: ex.supplierName || item.supplierName,
+      };
+      if (
+        merged.product !== ex.product ||
+        merged.currentStock !== ex.currentStock ||
+        merged.note !== ex.note ||
+        merged.status !== ex.status ||
+        merged.adminReply !== ex.adminReply
+      ) {
+        restockRequests[idx] = merged;
+        changed = true;
+      }
     }
   }
 

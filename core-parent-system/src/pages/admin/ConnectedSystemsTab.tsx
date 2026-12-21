@@ -98,7 +98,9 @@ export const ConnectedSystemsTab: React.FC<ConnectedSystemsTabProps> = ({
   const pageSize = 12;
 
   // Sub-tab inside System 1/2/3 view
-  const [sysSubTab, setSysSubTab] = useState<'overview' | 'customers' | 'products' | 'inventory' | 'orders'>('overview');
+  const [sysSubTab, setSysSubTab] = useState<
+    'overview' | 'customers' | 'products' | 'inventory' | 'orders' | 'coupons' | 'shipping' | 'rewards' | 'support' | 'returns' | 'restock'
+  >('overview');
 
   // Create External Account Form
   const [createOpen, setCreateOpen] = useState(false);
@@ -964,6 +966,16 @@ export const ConnectedSystemsTab: React.FC<ConnectedSystemsTabProps> = ({
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Sync {meta.name}</span>
         </button>
+        {sysRecords?.storefrontUrl && (
+          <a
+            href={sysRecords.storefrontUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#AF1718]/25 bg-[#FFF6F2] px-3 py-2 text-xs font-semibold text-[#AF1718] hover:bg-[#FFDCE8]"
+          >
+            <span>Open Live App</span>
+          </a>
+        )}
       </div>
 
       {sysInfo && (
@@ -1010,6 +1022,12 @@ export const ConnectedSystemsTab: React.FC<ConnectedSystemsTabProps> = ({
               ['products', `Products (${sysRecords?.products.length ?? 0})`],
               ['inventory', `Inventory (${sysRecords?.inventory.length ?? 0})`],
               ['orders', `Orders (${sysRecords?.orders.length ?? 0})`],
+              ['coupons', `Coupons (${sysRecords?.coupons?.length ?? 0})`],
+              ['shipping', `Shipping (${sysRecords?.shipping?.length ?? 0})`],
+              ['rewards', `Rewards (${sysRecords?.rewards?.length ?? 0})`],
+              ['support', `Support (${sysRecords?.support?.length ?? 0})`],
+              ['returns', `Returns (${sysRecords?.returns?.length ?? 0})`],
+              ['restock', `Restock (${sysRecords?.restockRequests?.length ?? 0})`],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -1248,6 +1266,190 @@ export const ConnectedSystemsTab: React.FC<ConnectedSystemsTabProps> = ({
                     No live orders in source `orders` table (historical orders are visible under Overview &amp; 3-Yr History).
                   </td>
                 </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {sysSubTab === 'coupons' && (
+        <div className="overflow-x-auto rounded-xl border border-[#AF1718]/15 bg-[#FFFBF8]">
+          {sysRecords?.availability.coupons === 'Unsupported' ? (
+            <div className="p-6 text-center text-xs text-[#6E5A5E]">Unsupported in {meta.name}.</div>
+          ) : (
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#FFDCE8]/45 text-[10px] font-semibold uppercase">
+                <tr>
+                  <th className="px-3 py-2">Code</th>
+                  <th className="px-3 py-2">Type</th>
+                  <th className="px-3 py-2">Value</th>
+                  <th className="px-3 py-2">Min Spend</th>
+                  <th className="px-3 py-2">Used</th>
+                  <th className="px-3 py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#AF1718]/10">
+                {(sysRecords?.coupons || []).map((c) => (
+                  <tr key={c.id}>
+                    <td className="px-3 py-2 font-mono font-semibold text-[#AF1718]">{c.code}</td>
+                    <td className="px-3 py-2">{c.type}</td>
+                    <td className="px-3 py-2 font-mono">{c.value}</td>
+                    <td className="px-3 py-2 font-mono">{formatPHP(c.minSpend)}</td>
+                    <td className="px-3 py-2 font-mono">{c.usageCount}</td>
+                    <td className="px-3 py-2"><StatusBadge status={c.active ? 'Active' : 'Disabled'} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {sysSubTab === 'shipping' && (
+        <div className="overflow-x-auto rounded-xl border border-[#AF1718]/15 bg-[#FFFBF8]">
+          {sysRecords?.availability.shipping === 'Unsupported' ? (
+            <div className="p-6 text-center text-xs text-[#6E5A5E]">Unsupported: {meta.name} uses flat-rate / voucher shipping rules.</div>
+          ) : (
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#FFDCE8]/45 text-[10px] font-semibold uppercase">
+                <tr>
+                  <th className="px-3 py-2">Region</th>
+                  <th className="px-3 py-2">Standard Fee</th>
+                  <th className="px-3 py-2">ETA</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#AF1718]/10">
+                {(sysRecords?.shipping || []).map((z) => (
+                  <tr key={z.id}>
+                    <td className="px-3 py-2 font-medium">{z.region}</td>
+                    <td className="px-3 py-2 font-mono">{formatPHP(z.fee)}</td>
+                    <td className="px-3 py-2">{z.eta}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {sysSubTab === 'rewards' && (
+        <div className="overflow-x-auto rounded-xl border border-[#AF1718]/15 bg-[#FFFBF8]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#FFDCE8]/45 text-[10px] font-semibold uppercase">
+              <tr>
+                <th className="px-3 py-2">Date</th>
+                <th className="px-3 py-2">Customer</th>
+                <th className="px-3 py-2">Type</th>
+                <th className="px-3 py-2">Points</th>
+                <th className="px-3 py-2">Balance After</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#AF1718]/10">
+              {(sysRecords?.rewards || []).map((r) => (
+                <tr key={r.id}>
+                  <td className="px-3 py-2 font-mono">{r.date}</td>
+                  <td className="px-3 py-2">{r.customer}</td>
+                  <td className="px-3 py-2">{r.type}</td>
+                  <td className="px-3 py-2 font-mono font-semibold">{r.points > 0 ? `+${r.points}` : r.points}</td>
+                  <td className="px-3 py-2 font-mono">{r.balanceAfter ?? '—'}</td>
+                </tr>
+              ))}
+              {!(sysRecords?.rewards || []).length && (
+                <tr><td colSpan={5} className="px-4 py-6 text-center text-[#6E5A5E]">No rewards ledger entries recorded yet.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {sysSubTab === 'support' && (
+        <div className="overflow-x-auto rounded-xl border border-[#AF1718]/15 bg-[#FFFBF8]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#FFDCE8]/45 text-[10px] font-semibold uppercase">
+              <tr>
+                <th className="px-3 py-2">Date</th>
+                <th className="px-3 py-2">Customer</th>
+                <th className="px-3 py-2">Subject</th>
+                <th className="px-3 py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#AF1718]/10">
+              {(sysRecords?.support || []).map((t) => (
+                <tr key={t.id}>
+                  <td className="px-3 py-2 font-mono">{t.date}</td>
+                  <td className="px-3 py-2">{t.customer}</td>
+                  <td className="px-3 py-2 font-medium">{t.subject}</td>
+                  <td className="px-3 py-2"><StatusBadge status={t.status} /></td>
+                </tr>
+              ))}
+              {!(sysRecords?.support || []).length && (
+                <tr><td colSpan={4} className="px-4 py-6 text-center text-[#6E5A5E]">No support tickets recorded.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {sysSubTab === 'returns' && (
+        <div className="overflow-x-auto rounded-xl border border-[#AF1718]/15 bg-[#FFFBF8]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#FFDCE8]/45 text-[10px] font-semibold uppercase">
+              <tr>
+                <th className="px-3 py-2">Date</th>
+                <th className="px-3 py-2">Product</th>
+                <th className="px-3 py-2">Type</th>
+                <th className="px-3 py-2">Qty</th>
+                <th className="px-3 py-2">Amount</th>
+                <th className="px-3 py-2">Reason</th>
+                <th className="px-3 py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#AF1718]/10">
+              {(sysRecords?.returns || []).map((d) => (
+                <tr key={d.id}>
+                  <td className="px-3 py-2 font-mono">{d.date}</td>
+                  <td className="px-3 py-2 font-medium">{d.product}</td>
+                  <td className="px-3 py-2">{d.kind}</td>
+                  <td className="px-3 py-2 font-mono">{d.qty}</td>
+                  <td className="px-3 py-2 font-mono">{formatPHP(d.lossOrRefund)}</td>
+                  <td className="px-3 py-2 text-[#6E5A5E]">{d.reason}</td>
+                  <td className="px-3 py-2"><StatusBadge status={d.status} /></td>
+                </tr>
+              ))}
+              {!(sysRecords?.returns || []).length && (
+                <tr><td colSpan={7} className="px-4 py-6 text-center text-[#6E5A5E]">No returns or damages recorded.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {sysSubTab === 'restock' && (
+        <div className="overflow-x-auto rounded-xl border border-[#AF1718]/15 bg-[#FFFBF8]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#FFDCE8]/45 text-[10px] font-semibold uppercase">
+              <tr>
+                <th className="px-3 py-2">Request ID</th>
+                <th className="px-3 py-2">Product</th>
+                <th className="px-3 py-2">Qty</th>
+                <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2">HQ Reply</th>
+                <th className="px-3 py-2">Notified Back</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#AF1718]/10">
+              {(sysRecords?.restockRequests || []).map((r) => (
+                <tr key={r.id}>
+                  <td className="px-3 py-2 font-mono">{r.id}</td>
+                  <td className="px-3 py-2 font-medium">{r.product}</td>
+                  <td className="px-3 py-2 font-mono">{r.requestedQty}</td>
+                  <td className="px-3 py-2"><StatusBadge status={r.status} /></td>
+                  <td className="px-3 py-2 text-[#6E5A5E]">{r.adminReply || '—'}</td>
+                  <td className="px-3 py-2 font-mono">{r.notifiedBackAt || '—'}</td>
+                </tr>
+              ))}
+              {!(sysRecords?.restockRequests || []).length && (
+                <tr><td colSpan={6} className="px-4 py-6 text-center text-[#6E5A5E]">No restock requests in org database.</td></tr>
               )}
             </tbody>
           </table>

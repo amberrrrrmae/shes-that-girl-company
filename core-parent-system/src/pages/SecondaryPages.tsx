@@ -55,6 +55,9 @@ export const ContactPage: React.FC = () => {
   const initialHouse = params.get('house') || 'General / All Houses';
   const initialPiece = params.get('piece') || '';
   const [sent, setSent] = useState(false);
+  const [sentRef, setSentRef] = useState<{ id: string; forwarded: boolean } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [sendError, setSendError] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [house, setHouse] = useState(initialHouse);
@@ -88,19 +91,48 @@ export const ContactPage: React.FC = () => {
               >
                 <CheckCircle2 className="w-10 h-10 text-[#AF1718] mx-auto" />
                 <h2 className="font-heading text-2xl font-semibold">Note received.</h2>
+                {sentRef && (
+                  <p className="font-mono text-xs text-[#AF1718]">
+                    Reference: {sentRef.id}
+                    {sentRef.forwarded ? ` · Routed directly to ${house}` : ' · Routed to House HQ'}
+                  </p>
+                )}
                 <p className="text-sm text-[#2A1216]/80 max-w-md mx-auto">
                   A person from She's That Girl Co. will reply within one working day (Monday to Saturday, 9am – 6pm PHT).
                 </p>
               </motion.div>
             ) : (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  recordPublicInquiry({ name, email, house, note });
-                  setSent(true);
+                  setSubmitting(true);
+                  setSendError('');
+                  try {
+                    const res = await fetch('/api/public/inquiry', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ name, email, house, piece: initialPiece || undefined, note }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.ok) {
+                      throw new Error(data.error || 'Could not send inquiry. Please try again.');
+                    }
+                    recordPublicInquiry({ name, email, house, note });
+                    setSentRef({ id: data.id, forwarded: Boolean(data.forwardedToOrg) });
+                    setSent(true);
+                  } catch (err) {
+                    setSendError(err instanceof Error ? err.message : 'Unable to send inquiry');
+                  } finally {
+                    setSubmitting(false);
+                  }
                 }}
                 className="space-y-4"
               >
+                {sendError && (
+                  <div className="rounded-xl border border-[#AF1718]/30 bg-[#FFDCE8] px-3.5 py-2 text-xs font-medium text-[#AF1718]">
+                    {sendError}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-subheading tracking-widest text-[#2A1216]/70 mb-1">

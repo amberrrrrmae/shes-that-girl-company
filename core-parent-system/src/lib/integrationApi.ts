@@ -1,4 +1,4 @@
-import { SAFETY_PIN } from '../data/adminStore';
+import { SAFETY_PIN, type RestockRequest } from '../data/adminStore';
 
 export type SystemId = 'sys1' | 'sys2' | 'sys3';
 export type ResourceStatus = 'Connected' | 'Partial' | 'Failed' | 'Unsupported' | 'Pending' | 'Stale';
@@ -15,6 +15,7 @@ export interface SystemHealthInfo {
   systemId: SystemId;
   name: string;
   label: string;
+  storefrontUrl?: string;
   appUrl: string;
   authMethod: string;
   credentialsConfigured: boolean;
@@ -27,6 +28,13 @@ export interface SystemHealthInfo {
     inventory: ResourceProbe;
     activityLogs: ResourceProbe;
     historicalData: ResourceProbe;
+    coupons?: ResourceProbe;
+    shipping?: ResourceProbe;
+    rewards?: ResourceProbe;
+    support?: ResourceProbe;
+    returns?: ResourceProbe;
+    reviews?: ResourceProbe;
+    restockRequests?: ResourceProbe;
   };
   capabilities: Record<string, boolean>;
 }
@@ -64,6 +72,7 @@ export interface ExternalLogEvent {
 export interface SystemRecordsPayload {
   systemId: SystemId;
   systemName: string;
+  storefrontUrl?: string;
   syncedAt: string;
   readOnly: true;
   availability: {
@@ -72,6 +81,13 @@ export interface SystemRecordsPayload {
     inventory: ResourceStatus;
     historical: ResourceStatus;
     orders: ResourceStatus;
+    coupons?: ResourceStatus;
+    shipping?: ResourceStatus;
+    rewards?: ResourceStatus;
+    support?: ResourceStatus;
+    returns?: ResourceStatus;
+    reviews?: ResourceStatus;
+    restockRequests?: ResourceStatus;
   };
   customers: {
     id: string;
@@ -127,9 +143,65 @@ export interface SystemRecordsPayload {
     customer: string;
     status: string;
     paymentMethod: string;
+    paymentStatus?: string;
     total: number;
     sourceSystem: string;
   }[];
+  coupons?: {
+    id: string;
+    code: string;
+    type: string;
+    value: number;
+    minSpend: number;
+    usageCount: number;
+    active: boolean;
+    sourceSystem: string;
+  }[];
+  shipping?: {
+    id: string;
+    region: string;
+    fee: number;
+    eta: string;
+    sourceSystem: string;
+  }[];
+  rewards?: {
+    id: string;
+    date: string;
+    customer: string;
+    type: string;
+    points: number;
+    balanceAfter: number | null;
+    sourceSystem: string;
+  }[];
+  support?: {
+    id: string;
+    date: string;
+    customer: string;
+    subject: string;
+    status: string;
+    sourceSystem: string;
+  }[];
+  returns?: {
+    id: string;
+    date: string;
+    product: string;
+    kind: string;
+    qty: number;
+    lossOrRefund: number;
+    reason: string;
+    status: string;
+    sourceSystem: string;
+  }[];
+  reviews?: {
+    id: string;
+    date: string;
+    product: string;
+    author: string;
+    rating: number;
+    comment: string;
+    sourceSystem: string;
+  }[];
+  restockRequests?: RestockRequest[];
 }
 
 export async function fetchIntegrationHealth(adminEmail: string): Promise<{
@@ -219,5 +291,53 @@ export async function fetchSystemRecords(
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+export async function fetchRestockRequests(adminEmail: string): Promise<{
+  ok: boolean;
+  orgStatus: Record<string, ResourceStatus>;
+  requests: RestockRequest[];
+}> {
+  const res = await fetch('/api/integrations/restock', {
+    headers: { 'x-admin-email': adminEmail },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+export async function sendRestockAction(
+  adminEmail: string,
+  payload: {
+    action: 'dispatch_po' | 'notify_clear';
+    requestId: string;
+    org?: string;
+    supplierId?: string;
+    supplierName?: string;
+    poNumber?: string;
+    adminReply?: string;
+  }
+): Promise<{
+  ok: boolean;
+  requestId: string;
+  hqResult: 'SUCCESS' | 'FAILURE';
+  orgResult: 'SUCCESS' | 'FAILURE';
+  request: RestockRequest;
+}> {
+  const res = await fetch('/api/integrations/restock', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-admin-email': adminEmail,
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.ok) {
+    throw new Error(
+      `Restock sync failed (HQ: ${data.hqResult || 'ERR'}, Org: ${data.orgResult || 'ERR'}) · ${data.error || data.requestId || 'ERROR'}`
+    );
+  }
   return data;
 }

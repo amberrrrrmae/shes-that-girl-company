@@ -559,11 +559,54 @@ export async function pullAllOrgsIntoSuperadmin(state: AdminStoreState): Promise
         const mvMerge = mergeById(current.stockMovements, orgMovements);
         const dmgMerge = mergeById(current.damages, orgDamages);
         const inqMerge = mergeById(current.inquiries, orgInquiries, (a, b) => a.status === b.status);
-        const rrMerge = mergeById(
-          current.restockRequests,
-          orgRequests,
-          (a, b) => a.status === b.status && a.adminReply === b.adminReply
-        );
+        const rrRank: Record<string, number> = {
+          Pending: 0,
+          'Supplier Contacted': 1,
+          'Cleared & Delivery Scheduled': 2,
+        };
+        const rrMerge = (() => {
+          if (!orgRequests.length) return { list: current.restockRequests, changed: false };
+          const next = [...current.restockRequests];
+          let changed = false;
+          for (const incoming of orgRequests) {
+            const idx = next.findIndex((x) => x.id === incoming.id);
+            if (idx >= 0) {
+              const ex = next[idx];
+              const exRank = rrRank[ex.status] ?? 0;
+              const inRank = rrRank[incoming.status] ?? 0;
+              const status = inRank > exRank ? incoming.status : ex.status;
+              const merged: RestockRequest = {
+                ...ex,
+                product: incoming.product || ex.product,
+                productId: incoming.productId || ex.productId,
+                currentStock: incoming.currentStock,
+                requestedQty: incoming.requestedQty || ex.requestedQty,
+                note: incoming.note || ex.note,
+                status,
+                adminReply: ex.adminReply || incoming.adminReply,
+                notifiedBackAt: ex.notifiedBackAt || incoming.notifiedBackAt,
+                poNumber: ex.poNumber || incoming.poNumber,
+                supplierId: ex.supplierId || incoming.supplierId,
+                supplierName: ex.supplierName || incoming.supplierName,
+              };
+              if (
+                merged.product !== ex.product ||
+                merged.currentStock !== ex.currentStock ||
+                merged.note !== ex.note ||
+                merged.status !== ex.status ||
+                merged.adminReply !== ex.adminReply ||
+                merged.poNumber !== ex.poNumber
+              ) {
+                next[idx] = merged;
+                changed = true;
+              }
+            } else {
+              next.unshift(incoming);
+              changed = true;
+            }
+          }
+          return { list: next, changed };
+        })();
         const accMerge = mergeById(
           current.accounts,
           orgAccounts,
