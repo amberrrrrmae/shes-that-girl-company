@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Build outputs
+dist/
+*/dist/
+.next/
+*/.next/
+build/
+*/build/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Vercel & local sync caches
+.vercel/
+*/.vercel/
+.org-sync-*.json
+*/.org-sync-*.json
+
+# Database dumps & private exports
+*.dump
+*.sql.gz
+*.backup
+*export*.csv
+
+# Logs, caches & OS files
+*.log
+npm-debug.log*
+.cache/
+.DS_Store
+Thumbs.db
