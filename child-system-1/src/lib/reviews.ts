@@ -48,12 +48,27 @@ export function computeReviewSummary(reviews: ProductReview[], productId: string
   return { average, count: published.length, published };
 }
 
+function fromDbRow(row: any): ProductReview {
+  return {
+    review_id: String(row.id || row.review_id || ""),
+    product_id: String(row.product_id || ""),
+    order_id: String(row.order_id || ""),
+    reviewer_name: String(row.author_name || row.reviewer_name || "Verified Buyer"),
+    reviewer_key: String(row.reviewer_key || ""),
+    rating: Number(row.rating || 5),
+    comment: String(row.comment || row.body || ""),
+    status: row.status === "hidden" ? "hidden" : "published",
+    created_at: String(row.created_at || new Date().toISOString()),
+    updated_at: String(row.updated_at || row.created_at || new Date().toISOString()),
+  };
+}
+
 export async function loadProductReviews(productId?: string): Promise<ProductReview[]> {
   const local = readLocalReviews();
   try {
     let query = supabase
-      .from("product_reviews")
-      .select("review_id, product_id, order_id, reviewer_name, reviewer_key, rating, comment, status, created_at, updated_at")
+      .from("reviews")
+      .select("id, product_id, order_id, author_name, reviewer_key, rating, comment, status, created_at, updated_at")
       .eq("status", "published")
       .order("updated_at", { ascending: false });
     if (productId) query = query.eq("product_id", productId);
@@ -61,7 +76,7 @@ export async function loadProductReviews(productId?: string): Promise<ProductRev
     if (!error && Array.isArray(data)) {
       const merged = new Map<string, ProductReview>();
       local.forEach((r) => merged.set(`${r.order_id}::${r.product_id}::${r.reviewer_key}`, r));
-      (data as ProductReview[]).forEach((r) => merged.set(`${r.order_id}::${r.product_id}::${r.reviewer_key}`, r));
+      data.map(fromDbRow).forEach((r) => merged.set(`${r.order_id}::${r.product_id}::${r.reviewer_key}`, r));
       const all = Array.from(merged.values());
       return productId ? all.filter((r) => r.product_id === productId) : all;
     }
@@ -121,8 +136,22 @@ export async function submitVerifiedReview(params: {
 
   try {
     await supabase
-      .from("product_reviews")
-      .upsert(reviewObj, { onConflict: "review_id" })
+      .from("reviews")
+      .upsert(
+        {
+          id: reviewObj.review_id,
+          product_id: reviewObj.product_id,
+          order_id: reviewObj.order_id,
+          author_name: reviewObj.reviewer_name,
+          reviewer_key: reviewObj.reviewer_key,
+          rating: reviewObj.rating,
+          comment: reviewObj.comment,
+          status: reviewObj.status,
+          created_at: reviewObj.created_at,
+          updated_at: reviewObj.updated_at,
+        },
+        { onConflict: "id" }
+      )
       .then(() => null, () => null);
   } catch {}
 
@@ -139,9 +168,9 @@ export async function toggleReviewStatus(
   writeLocalReviews(list);
   try {
     await supabase
-      .from("product_reviews")
+      .from("reviews")
       .update({ status: nextStatus, updated_at: new Date().toISOString() })
-      .eq("review_id", reviewId)
+      .eq("id", reviewId)
       .then(() => null, () => null);
   } catch {}
 }

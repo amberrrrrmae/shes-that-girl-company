@@ -20,11 +20,11 @@ export const SYSTEM_ADAPTERS = {
       activityLogs: 'audit_logs',
       loginAttempts: 'login_attempts',
       coupons: 'vouchers',
-      shipping: null,
+      shipping: 'shipping_zones',
       rewards: 'points_transactions',
       support: 'support_tickets',
       returns: 'stg_damages',
-      reviews: null,
+      reviews: 'reviews',
       restockRequests: 'stg_restock_requests',
       inquiries: 'stg_inquiries',
     },
@@ -153,31 +153,72 @@ export async function appendMasterAudit({ actor, org, action, detail, category =
 }
 
 export async function verifyAdminRequest(req, { requirePin = false } = {}) {
-  const email = String(req.headers['x-admin-email'] || '').trim().toLowerCase();
+  const authHeader = String(req.headers['authorization'] || req.headers['Authorization'] || '').trim();
   const pin = String(req.headers['x-safety-pin'] || '').trim();
-  const allowedStatic = new Set(['cindytabusares.admin@stg.ph', 'admin@shesthatgirlco.com']);
+  const hq = getHqConfig();
 
-  let authorized = allowedStatic.has(email);
+  if (!authHeader.toLowerCase().startsWith('bearer ')) {
+    const reqId = newRequestId();
+    await appendMasterAudit({
+      actor: 'anonymous',
+      org: "She's That Girl Co.",
+      action: 'UNAUTHORIZED ACCESS ATTEMPT',
+      detail: `Blocked ${req.method} ${req.url} (missing Bearer token) | RequestId: ${reqId} | Remote result: FAILURE`,
+      category: 'Auth',
+    });
+    return { ok: false, status: 401, error: 'Missing Authorization Bearer token', requestId: reqId };
+  }
+
+  const token = authHeader.slice(7).trim();
+  if (!token || !hq.url || !hq.secret) {
+    const reqId = newRequestId();
+    return { ok: false, status: 401, error: 'Invalid or unconfigured auth verification', requestId: reqId };
+  }
+
+  let user = null;
+  try {
+    const uRes = await fetch(`${hq.url}/auth/v1/user`, {
+      headers: {
+        apikey: hq.secret,
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (!uRes.ok) {
+      const reqId = newRequestId();
+      await appendMasterAudit({
+        actor: 'anonymous',
+        org: "She's That Girl Co.",
+        action: 'UNAUTHORIZED ACCESS ATTEMPT',
+        detail: `Blocked ${req.method} ${req.url} (invalid/expired JWT, HTTP ${uRes.status}) | RequestId: ${reqId} | Remote result: FAILURE`,
+        category: 'Auth',
+      });
+      return { ok: false, status: 401, error: 'Invalid or expired session token', requestId: reqId };
+    }
+    user = await uRes.json();
+  } catch {
+    const reqId = newRequestId();
+    return { ok: false, status: 502, error: 'Auth verification failed', requestId: reqId };
+  }
+
+  const email = String(user?.email || '').trim().toLowerCase();
+  let authorized = String(user?.app_metadata?.role || '').toLowerCase() === 'superadmin';
   if (!authorized && email) {
-    const hq = getHqConfig();
-    if (hq.url && hq.secret) {
-      try {
-        const r = await fetch(
-          `${hq.url}/rest/v1/stg_org_accounts?email=eq.${encodeURIComponent(email)}&select=role,status&limit=1`,
-          {
-            headers: {
-              apikey: hq.secret,
-              Authorization: `Bearer ${hq.secret}`,
-            },
-          }
-        );
-        const rows = await r.json();
-        if (Array.isArray(rows) && rows[0]?.role === 'Superadmin' && rows[0]?.status === 'active') {
-          authorized = true;
+    try {
+      const r = await fetch(
+        `${hq.url}/rest/v1/stg_org_accounts?email=eq.${encodeURIComponent(email)}&select=role,status&limit=1`,
+        {
+          headers: {
+            apikey: hq.secret,
+            Authorization: `Bearer ${hq.secret}`,
+          },
         }
-      } catch {
-        // fallback false
+      );
+      const rows = await r.json();
+      if (Array.isArray(rows) && rows[0]?.role === 'Superadmin' && rows[0]?.status === 'active') {
+        authorized = true;
       }
+    } catch {
+      // fallback false
     }
   }
 
@@ -187,7 +228,7 @@ export async function verifyAdminRequest(req, { requirePin = false } = {}) {
       actor: email || 'anonymous',
       org: "She's That Girl Co.",
       action: 'UNAUTHORIZED ACCESS ATTEMPT',
-      detail: `Blocked ${req.method} ${req.url} | RequestId: ${reqId} | Remote result: FAILURE`,
+      detail: `Blocked ${req.method} ${req.url} (insufficient role) | RequestId: ${reqId} | Remote result: FAILURE`,
       category: 'Auth',
     });
     return { ok: false, status: 403, error: 'Unauthorized administrator account', requestId: reqId };

@@ -163,6 +163,54 @@ export const ManagerConsole: React.FC<ManagerConsoleProps> = ({
     }
   });
 
+  // Hydrate shipping rates from Supabase `shipping_zones` when provisioned
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from("shipping_zones")
+      .select("id, region, standard_fee")
+      .then(({ data, error }) => {
+        if (!active || error || !Array.isArray(data) || data.length === 0) return;
+        setShippingRates((prev) => {
+          const next = { ...prev };
+          data.forEach((z: any) => {
+            if (z.region && Number.isFinite(Number(z.standard_fee))) {
+              next[String(z.region)] = Number(z.standard_fee);
+            }
+          });
+          try {
+            localStorage.setItem("poise_shipping_rates_v1", JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const REGION_ZONE_IDS: Record<string, string> = {
+    NCR: "zone_ncr",
+    CAR: "zone_car",
+    "Region I (Ilocos)": "zone_r01",
+    "Region II (Cagayan Valley)": "zone_r02",
+    "Region III (Central Luzon)": "zone_r03",
+    "Region IV-A (CALABARZON)": "zone_r04a",
+    MIMAROPA: "zone_mimaropa",
+    "Region V (Bicol)": "zone_r05",
+    "Region VI (Western Visayas)": "zone_r06",
+    "Region VII (Central Visayas)": "zone_r07",
+    "Region VIII (Eastern Visayas)": "zone_r08",
+    "Region IX (Zamboanga Peninsula)": "zone_r09",
+    "Region X (Northern Mindanao)": "zone_r10",
+    "Region XI (Davao)": "zone_r11",
+    "Region XII (SOCCSKSARGEN)": "zone_r12",
+    "Region XIII (Caraga)": "zone_r13",
+    BARMM: "zone_barmm",
+  };
+  const toZoneId = (region: string) =>
+    REGION_ZONE_IDS[region] || `zone_${region.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`;
+
   const updateRegionShippingRate = (region: string, fee: number) => {
     const clean = Math.max(0, Number.isFinite(fee) ? fee : 0);
     setShippingRates((prev) => {
@@ -170,6 +218,12 @@ export const ManagerConsole: React.FC<ManagerConsoleProps> = ({
       try {
         localStorage.setItem("poise_shipping_rates_v1", JSON.stringify(next));
       } catch {}
+      void supabase
+        .from("shipping_zones")
+        .upsert(
+          { id: toZoneId(region), organization_id: 2, region, standard_fee: clean, updated_at: new Date().toISOString() },
+          { onConflict: "id" }
+        );
       void updatePresentationConfig({ shipping_rates: next } as any);
       return next;
     });
@@ -186,6 +240,16 @@ export const ManagerConsole: React.FC<ManagerConsoleProps> = ({
       localStorage.setItem("poise_default_shipping_fee_v1", String(clean));
       localStorage.setItem("poise_shipping_rates_v1", JSON.stringify(next));
     } catch {}
+    void supabase.from("shipping_zones").upsert(
+      PH_REGIONS.map((region) => ({
+        id: toZoneId(region),
+        organization_id: 2,
+        region,
+        standard_fee: clean,
+        updated_at: new Date().toISOString(),
+      })),
+      { onConflict: "id" }
+    );
     void logAudit("SHIPPING_RATES_UPDATED", "shipping", `Applied ₱${clean} shipping fee across all ${PH_REGIONS.length} regions`);
     addToast({
       type: "success",
