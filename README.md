@@ -22,8 +22,8 @@ shes-that-girl-company/
 | Folder | System / Role | Independent Deployment | Supabase Ref |
 |---|---|---|---|
 | `core-parent-system/` | **Parent Storefront, Superadmin HQ & 3-Yr DWBI Hub** | https://shesthatgirl-ph.vercel.app | `uyzsqiskbqtpljmyymhs` |
-| `child-system-1/` | **Poise on Paper** (Org 1) | https://dist-woad-eight-66.vercel.app | `ozywlzksfnudzxlcxpum` |
-| `child-system-2/` | **Allure** (Org 2) | https://shes-that-girl-company.vercel.app | `ygpawxazcrhxdfypijzw` |
+| `child-system-1/` | **Poise on Paper** (Org 1) | https://poiseonpaper-ph.vercel.app | `ozywlzksfnudzxlcxpum` |
+| `child-system-2/` | **Allure** (Org 2) | https://allure-ph.vercel.app | `ygpawxazcrhxdfypijzw` |
 | `child-system-3/` | **Fitte** (Org 3) | https://fitte-omega.vercel.app | `sfehxngzioipdluwqlyd` |
 
 Each child app keeps its own operational Supabase database, authentication, and logs. `core-parent-system/` reads authorized records through serverless adapters (`core-parent-system/api/integrations/*`), routes public `/contact` inquiries via `api/public/inquiry.mjs`, executes two-way restock PO/reply flows via `api/integrations/restock.mjs`, and aggregates 3-year DWBI facts (`stg_*` tables defined in `core-parent-system/supabase/schema.sql`).
