@@ -137,6 +137,13 @@ export default async function handler(req, res) {
           return res.status(400).json({ ok: false, requestId, remoteResult: 'FAILURE', error: 'Valid email and password (min 6 chars) required' });
         }
         actionLabel = 'CREATE EXTERNAL ACCOUNT';
+        const rawRole = String(role || 'Customer').trim();
+        const safeRole =
+          adapter.id === 'sys2'
+            ? /admin|manager/i.test(rawRole)
+              ? 'admin'
+              : 'customer'
+            : rawRole;
         remoteRes = await fetch(`${adapter.url}/auth/v1/admin/users`, {
           method: 'POST',
           headers,
@@ -144,8 +151,8 @@ export default async function handler(req, res) {
             email: String(email).trim(),
             password: String(password),
             email_confirm: true,
-            user_metadata: { full_name: fullName || String(email).split('@')[0], role: role || 'Customer', account_state: 'active' },
-            app_metadata: { role: role || 'Customer' },
+            user_metadata: { full_name: fullName || String(email).split('@')[0], role: safeRole, account_state: 'active' },
+            app_metadata: { role: safeRole },
           }),
         });
       } else if (action === 'reset_password') {
