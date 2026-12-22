@@ -1,0 +1,310 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #FEF5EE;
+  --color-butter: #FFF9C7;
+  --color-sky: #C0E6FF;
+  --color-royal: #375AA4;
+  --color-oxblood: #5E0A0A;
+  --font-yuji: 'Yuji Mai', serif;
+  --font-lilex: 'Lilex', monospace, ui-monospace;
+}
+
+:root {
+  --brand-cream: #FEF5EE;
+  --brand-butter: #FFF9C7;
+  --brand-sky: #C0E6FF;
+  --brand-royal: #375AA4;
+  --brand-oxblood: #5E0A0A;
+  --font-heading: 'Yuji Mai', serif;
+  --font-body: 'Lilex', monospace, ui-monospace;
+
+  --cream: #FEF5EE;
+  --butter: #FFF9C7;
+  --sky: #C0E6FF;
+  --royal: #375AA4;
+  --oxblood: #5E0A0A;
+
+  /* Derived palette tints using color-mix */
+  --cream-soft: color-mix(in srgb, var(--cream) 90%, var(--oxblood));
+  --royal-soft: color-mix(in srgb, var(--royal) 12%, var(--cream));
+  --oxblood-soft: color-mix(in srgb, var(--oxblood) 8%, var(--cream));
+  --butter-soft: color-mix(in srgb, var(--butter) 40%, var(--cream));
+  --sky-soft: color-mix(in srgb, var(--sky) 25%, var(--cream));
+  --royal-dark: color-mix(in srgb, var(--royal) 85%, var(--oxblood));
+
+  /* Motion variables */
+  --ease-journal: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--cream);
+  color: var(--oxblood);
+  font-family: 'Lilex', monospace, ui-monospace;
+  font-size: 18px;
+  line-height: 1.5;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Site-wide Paper Grain Overlay (5.5%) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+/* Typography Rules */
+h1, .font-heading-1 {
+  font-family: 'Yuji Mai', serif;
+  font-size: clamp(48px, 7vw, 96px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+h2, .font-heading-2 {
+  font-family: 'Yuji Mai', serif;
+  font-size: clamp(34px, 4.5vw, 60px);
+  line-height: 1.15;
+}
+
+h3, .font-heading-3 {
+  font-family: 'Yuji Mai', serif;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+p, span, li, button, input, textarea, select {
+  font-size: 18px;
+}
+
+small, .text-sm {
+  font-size: 16px;
+}
+
+table, .table-text {
+  font-size: 17px;
+}
+
+/* Notebook textures & patterns */
+.bg-dot-grid {
+  background-image: radial-gradient(var(--oxblood) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-color: var(--cream);
+}
+.bg-dot-grid-sky {
+  background-image: radial-gradient(var(--royal) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+  background-color: var(--sky);
+}
+.bg-dot-grid-butter {
+  background-image: radial-gradient(var(--oxblood) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+  background-color: var(--butter);
+}
+.bg-ruled-lines {
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 31px, color-mix(in srgb, var(--oxblood) 15%, transparent) 31px, color-mix(in srgb, var(--oxblood) 15%, transparent) 32px);
+  background-size: 100% 32px;
+}
+
+/* Wobbly border organic cards */
+.card-wobbly {
+  border-radius: 24px;
+  border: 2px solid var(--oxblood);
+  box-shadow: 6px 6px 0px var(--oxblood);
+  transition: transform 0.2s var(--ease-journal), box-shadow 0.2s var(--ease-journal);
+}
+
+.card-wobbly:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0px var(--oxblood);
+}
+
+/* Stamp buttons */
+.btn-stamp {
+  font-family: 'Lilex', monospace;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 12px 24px;
+  border-radius: 18px;
+  border: 2px solid var(--oxblood);
+  box-shadow: 5px 5px 0px var(--oxblood);
+  transition: transform 0.15s var(--ease-journal), box-shadow 0.15s var(--ease-journal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn-stamp:active {
+  transform: translate(3px, 3px);
+  box-shadow: 2px 2px 0px var(--oxblood);
+}
+
+.btn-stamp-royal {
+  background-color: var(--royal);
+  color: var(--butter);
+}
+.btn-stamp-royal:hover {
+  background-color: var(--royal-dark);
+}
+
+.btn-stamp-oxblood {
+  background-color: var(--oxblood);
+  color: var(--cream);
+}
+.btn-stamp-oxblood:hover {
+  background-color: color-mix(in srgb, var(--oxblood) 90%, black);
+}
+
+.btn-stamp-secondary {
+  background-color: var(--cream);
+  color: var(--oxblood);
+}
+.btn-stamp-secondary:hover {
+  background-color: var(--butter);
+}
+
+/* Washi tape element */
+.washi-tape {
+  position: absolute;
+  height: 28px;
+  width: 90px;
+  background-color: color-mix(in srgb, var(--butter) 80%, transparent);
+  border-left: 2px dashed color-mix(in srgb, var(--oxblood) 40%, transparent);
+  border-right: 2px dashed color-mix(in srgb, var(--oxblood) 40%, transparent);
+  transform: rotate(-3deg);
+  pointer-events: none;
+  z-index: 10;
+  box-shadow: 0 2px 4px rgba(94, 10, 10, 0.08);
+}
+
+/* Focus rings: 3px royal visible ring for accessibility */
+*:focus-visible {
+  outline: 3px solid var(--royal) !important;
+  outline-offset: 2px;
+}
+
+/* Playful Cartoon & Doodle Keyframe Animations */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(2deg);
+  }
+}
+
+@keyframes float-reverse {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(8px) rotate(-2deg);
+  }
+}
+
+@keyframes wiggle {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes bob-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: float-reverse 5s ease-in-out infinite;
+}
+
+.animate-wiggle {
+  animation: wiggle 3s ease-in-out infinite;
+}
+
+.animate-bob {
+  animation: bob-slow 2.5s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+/* Ink-line hover & focus underline */
+.ink-underline {
+  position: relative;
+  display: inline-block;
+}
+.ink-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.2s var(--ease-journal);
+}
+.ink-underline:hover::after,
+.ink-underline:focus-visible::after,
+.ink-underline[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* Soft page entrance animation */
+@keyframes pop-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.pop-page-enter {
+  animation: pop-page-enter 0.28s var(--ease-journal) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-underline::after,
+  .pop-page-enter,
+  .animate-float,
+  .animate-float-reverse,
+  .animate-wiggle,
+  .animate-bob {
+    animation: none !important;
+    transition: none !important;
+  }
+}
